@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+# tokens / caché / config local
+*.token
+.cache/
+cache/
+config.local.json
