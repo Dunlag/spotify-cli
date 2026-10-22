@@ -23,7 +23,9 @@ async function main() {
     await getAccessToken(); // falla pronto con mensaje claro si no hay sesión
     const { config, warnings } = loadConfig();
     for (const w of warnings) console.error(`Config (${configPath()}): ${w}`);
-    await render(<ConfigContext.Provider value={config}><App /></ConfigContext.Provider>).waitUntilExit();
+    // Sixel necesita posiciones de pantalla fijas y que Ink no reescriba las líneas de la imagen.
+    const sixel = config.cover === 'sixel';
+    await render(<ConfigContext.Provider value={config}><App /></ConfigContext.Provider>, { alternateScreen: sixel, incrementalRendering: sixel }).waitUntilExit();
   }
 }
 

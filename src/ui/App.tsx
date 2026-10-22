@@ -81,7 +81,7 @@ export function App() {
       </Box>
       {tab !== 0 && item && <Text dimColor wrap="truncate-end">{P.pb?.is_playing ? '▶' : '⏸'} {item.name} — {item.artists?.map((a) => a.name).join(', ')}</Text>}
       <Box flexDirection="column" marginTop={1}>
-        <Box display={show(0)}><NowPlaying pb={P.pb} at={P.at} now={P.now} loaded={P.loaded} width={width} columns={columns} rows={stdout.rows ?? 24} /></Box>
+        <Box display={show(0)}><NowPlaying pb={P.pb} at={P.at} now={P.now} loaded={P.loaded} width={width} columns={columns} rows={stdout.rows ?? 24} visible={show(0) === 'flex'} /></Box>
         {lists.map((load, i) => (
           <Box key={i} display={show(i + 1)}>
             <List load={load} active={tab === i + 1 && !inDrill} blocked={devices} onEditing={setEditing} onAdd={i === 2 ? onAdd : undefined}

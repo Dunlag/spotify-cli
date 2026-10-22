@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jpeg from 'jpeg-js';
 import { parseConfig, matchKey, defaults, keyLabel } from '../src/config.ts';
-import { toBlocks, pickImage, coverDims } from '../src/cover.ts';
+import { toBlocks, toSixel, pickImage, coverDims } from '../src/cover.ts';
 
 const k = (o: Record<string, boolean> = {}) =>
   ({ return: false, escape: false, tab: false, shift: false, backspace: false, delete: false, leftArrow: false, rightArrow: false, upArrow: false, downArrow: false, ...o });
@@ -68,4 +68,28 @@ test('cover: coverDims se adapta al terminal y pickImage elige por ancho mínimo
   assert.equal(pickImage(imgs), 'b');
   assert.equal(pickImage(imgs, 400), 'a');
   assert.equal(pickImage(undefined), undefined);
+});
+
+test('config: cover sixel y cellPx', () => {
+  const r = parseConfig(JSON.stringify({ cover: 'sixel', cellPx: [9, 19] }));
+  assert.equal(r.config.cover, 'sixel');
+  assert.deepEqual(r.config.cellPx, [9, 19]);
+  assert.equal(r.warnings.length, 0);
+  const bad = parseConfig(JSON.stringify({ cover: 'kitty', cellPx: [9] }));
+  assert.equal(bad.config.cover, 'blocks');
+  assert.deepEqual(bad.config.cellPx, defaults().cellPx);
+  assert.equal(bad.warnings.length, 2);
+});
+
+test('cover: sixel — cabecera, tamaño, colores exactos en los extremos y terminador', () => {
+  const ESC = String.fromCharCode(27);
+  const w = 12, data = Buffer.alloc(w * w * 4);
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) data.set(y < w / 2 ? [255, 0, 0, 255] : [0, 0, 255, 255], (y * w + x) * 4);
+  const s = toSixel({ width: w, height: w, data }, 20, 12);
+  assert.ok(s.startsWith(ESC + 'P0;1;0q"1;1;20;12'));
+  assert.ok(s.endsWith(ESC + '\\'));
+  const colors = s.match(/#\d+;2;[\d;]+/g)!;
+  assert.deepEqual(colors.map((c) => c.split(';2;')[1]).sort(), ['0;0;100', '100;0;0']); // rojo y azul puros, sin dither
+  assert.equal((s.match(/-/g) ?? []).length, 2); // 12 filas = 2 bandas de 6
+  assert.ok(s.includes('!20~')); // banda entera de un color con RLE
 });

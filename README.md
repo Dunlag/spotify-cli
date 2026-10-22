@@ -111,7 +111,8 @@ En las listas:
 |---|---|
 | `theme` | `green` (por defecto), `purple`, `blue`, `amber`, `mono` |
 | `colors` | Sobrescribe `accent`, `accentBright`, `warn` o `error` del tema con un nombre de color de chalk o un hex `#rrggbb` |
-| `cover` | `blocks` u `off` |
+| `cover` | `blocks` (bloques de color, funciona en cualquier terminal), `sixel` (imagen real; requiere Windows Terminal ≥ 1.22, WezTerm u otro terminal con Sixel) u `off` |
+| `cellPx` | Solo con `sixel`: tamaño de una celda en píxeles `[ancho, alto]`, por defecto `[10, 20]`. Ajústalo si la imagen no encaja en su hueco (depende de la fuente y el zoom) |
 | `coverRows` | Alto máximo de la carátula en filas, entre 6 y 40 |
 | `keys` | Una tecla o lista de teclas por acción: un carácter, o `space`, `enter`, `esc`, `tab`, `shift+tab`, `backspace`, `left`, `right`, `up`, `down` |
 
@@ -146,7 +147,7 @@ src/
   api.ts         Cliente de la Web API de Spotify
   player.ts      Endpoints de reproducción
   library.ts     Playlists, álbumes, Me gusta, cola y dispositivos
-  cover.ts       Carátula en bloques ANSI
+  cover.ts       Carátula en bloques ANSI o Sixel
   config.ts      Temas, atajos y carga del config.json
   ui/            Componentes Ink (App, NowPlaying, List, Queue, Devices)
 test/            Pruebas con node:test

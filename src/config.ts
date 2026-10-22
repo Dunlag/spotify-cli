@@ -23,9 +23,9 @@ export const DEFAULT_KEYS = {
 export type Action = keyof typeof DEFAULT_KEYS;
 export type KeySpec = string | readonly string[];
 
-export interface Config { theme: Theme; themeName: string; cover: 'blocks' | 'off'; coverRows: number; keys: Record<Action, KeySpec> }
+export interface Config { theme: Theme; themeName: string; cover: 'blocks' | 'sixel' | 'off'; coverRows: number; cellPx: [number, number]; keys: Record<Action, KeySpec> }
 
-export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'blocks', coverRows: 16, keys: { ...DEFAULT_KEYS } });
+export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'blocks', coverRows: 16, cellPx: [10, 20], keys: { ...DEFAULT_KEYS } });
 
 export function configPath() {
   if (process.env.SPOTIFY_CLI_CONFIG) return process.env.SPOTIFY_CLI_CONFIG;
@@ -57,12 +57,17 @@ export function parseConfig(text: string): { config: Config; warnings: string[] 
     }
   }
   if (raw.cover !== undefined) {
-    if (raw.cover === 'blocks' || raw.cover === 'off') config.cover = raw.cover;
-    else warnings.push('cover debe ser «blocks» u «off».');
+    if (raw.cover === 'blocks' || raw.cover === 'sixel' || raw.cover === 'off') config.cover = raw.cover;
+    else warnings.push('cover debe ser «blocks», «sixel» u «off».');
   }
   if (raw.coverRows !== undefined) {
     if (Number.isInteger(raw.coverRows) && raw.coverRows >= 6 && raw.coverRows <= 40) config.coverRows = raw.coverRows;
     else warnings.push('coverRows debe ser un entero entre 6 y 40 (alto máximo de la carátula en filas).');
+  }
+  if (raw.cellPx !== undefined) {
+    const ok = Array.isArray(raw.cellPx) && raw.cellPx.length === 2 && raw.cellPx.every((n: unknown) => Number.isInteger(n) && (n as number) >= 4 && (n as number) <= 64);
+    if (ok) config.cellPx = [raw.cellPx[0], raw.cellPx[1]];
+    else warnings.push('cellPx debe ser [ancho, alto] en píxeles de una celda, enteros entre 4 y 64.');
   }
   for (const [action, spec] of Object.entries(raw.keys ?? {})) {
     const list = Array.isArray(spec) ? spec : [spec];

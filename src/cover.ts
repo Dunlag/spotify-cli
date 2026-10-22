@@ -17,9 +17,8 @@ export function coverDims(termRows: number, termCols: number, maxRows: number) {
   return rows >= MIN_ROWS ? { rows, cols: rows * 2 } : null;
 }
 
-export function toBlocks({ width, height, data }: Img, cols: number, rows: number): string[] {
-  const W = cols * 2, H = rows * 2;
-  // Promedio por cajas a W x H píxeles.
+// Promedio por cajas a W x H píxeles.
+function resample({ width, height, data }: Img, W: number, H: number): RGB[] {
   const px: RGB[] = new Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const x0 = Math.floor((x * width) / W), x1 = Math.max(x0 + 1, Math.floor(((x + 1) * width) / W));
@@ -31,6 +30,12 @@ export function toBlocks({ width, height, data }: Img, cols: number, rows: numbe
     }
     px[y * W + x] = [r / n, g / n, b / n];
   }
+  return px;
+}
+
+export function toBlocks(img: Img, cols: number, rows: number): string[] {
+  const W = cols * 2;
+  const px = resample(img, W, rows * 2);
   const mean = (cs: RGB[]): RGB => cs.length ? [0, 1, 2].map((k) => cs.reduce((s, c) => s + c[k]!, 0) / cs.length) as unknown as RGB : [0, 0, 0];
   const err = (cs: RGB[], m: RGB) => cs.reduce((s, c) => s + (c[0] - m[0]) ** 2 + (c[1] - m[1]) ** 2 + (c[2] - m[2]) ** 2, 0);
   const rgb = (c: RGB) => c.map(Math.round).join(';');
@@ -54,16 +59,77 @@ export function toBlocks({ width, height, data }: Img, cols: number, rows: numbe
   return lines;
 }
 
-const cache = new Map<string, string[] | null>();
+// Sixel: paleta fija 6x7x6 (252 colores) con dithering Floyd–Steinberg, en bandas de 6 filas con RLE.
+// ponytail: paleta fija, no adaptada a la imagen; median-cut si se nota banding en degradados.
+const LV = [6, 7, 6] as const;
+const quant = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.round((v / 255) * (n - 1))));
+const level = (q: number, n: number) => (q * 255) / (n - 1);
+
+export function toSixel(img: Img, W: number, H: number): string {
+  const px = Float32Array.from(resample(img, W, H).flat()); // r,g,b por píxel
+  const idx = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x;
+    let ci = 0;
+    for (let k = 0; k < 3; k++) {
+      const v = px[p * 3 + k]!, q = quant(v, LV[k]!), e = v - level(q, LV[k]!);
+      ci = ci * LV[k]! + q;
+      if (x + 1 < W) px[(p + 1) * 3 + k]! += e * 7 / 16;
+      if (y + 1 < H) {
+        if (x > 0) px[(p + W - 1) * 3 + k]! += e * 3 / 16;
+        px[(p + W) * 3 + k]! += e * 5 / 16;
+        if (x + 1 < W) px[(p + W + 1) * 3 + k]! += e / 16;
+      }
+    }
+    idx[p] = ci;
+  }
+  let out = `\x1bP0;1;0q"1;1;${W};${H}`;
+  const used = new Set(idx);
+  for (const i of used) {
+    const r = Math.floor(i / (LV[1] * LV[2])), g = Math.floor(i / LV[2]) % LV[1], b = i % LV[2];
+    out += `#${i};2;${[[r, 0], [g, 1], [b, 2]].map(([q, k]) => Math.round((q! / (LV[k!]! - 1)) * 100)).join(';')}`;
+  }
+  for (let y0 = 0; y0 < H; y0 += 6) {
+    const bands = new Map<number, Uint8Array>(); // color -> bits por columna
+    for (let dy = 0; dy < 6 && y0 + dy < H; dy++) for (let x = 0; x < W; x++) {
+      const c = idx[(y0 + dy) * W + x]!;
+      let bits = bands.get(c);
+      if (!bits) bands.set(c, bits = new Uint8Array(W));
+      bits[x]! |= 1 << dy;
+    }
+    const parts: string[] = [];
+    for (const [c, bits] of bands) {
+      let s = `#${c}`;
+      for (let x = 0; x < W;) {
+        let n = 1;
+        while (x + n < W && bits[x + n] === bits[x]) n++;
+        const ch = String.fromCharCode(63 + bits[x]!);
+        s += n > 3 ? `!${n}${ch}` : ch.repeat(n);
+        x += n;
+      }
+      parts.push(s);
+    }
+    out += parts.join('$') + '-';
+  }
+  return out + '\x1b\\';
+}
+
+export type CoverMode = 'blocks' | 'sixel';
+export type CoverData = string[] | string; // líneas de bloques, o una cadena Sixel
+const cache = new Map<string, CoverData | null>();
 
 // Descarga (CDN público de Spotify, sin token) y decodifica. null si falla: la UI simplemente no muestra carátula.
-export async function loadCover(url: string, cols: number, rows: number): Promise<string[] | null> {
-  const key = `${url}|${cols}x${rows}`;
+// cellPx sólo se usa en modo sixel: tamaño de una celda en píxeles.
+export async function loadCover(url: string, cols: number, rows: number, mode: CoverMode = 'blocks', cellPx: readonly [number, number] = [10, 20]): Promise<CoverData | null> {
+  const key = `${url}|${cols}x${rows}|${mode}|${cellPx}`;
   if (cache.has(key)) return cache.get(key)!;
-  let out: string[] | null = null;
+  let out: CoverData | null = null;
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    if (res.ok) out = toBlocks(jpeg.decode(Buffer.from(await res.arrayBuffer()), { useTArray: true, maxMemoryUsageInMB: 64 }), cols, rows);
+    if (res.ok) {
+      const img = jpeg.decode(Buffer.from(await res.arrayBuffer()), { useTArray: true, maxMemoryUsageInMB: 64 });
+      out = mode === 'sixel' ? toSixel(img, cols * cellPx[0], rows * cellPx[1]) : toBlocks(img, cols, rows);
+    }
   } catch { /* sin carátula */ }
   if (cache.size > 20) cache.clear();
   cache.set(key, out);
