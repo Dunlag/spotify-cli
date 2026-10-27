@@ -38,7 +38,8 @@ export function createApi(getToken = getAccessToken, sleep = wait, now = Date.no
         throw new SpotifyError('NO_DEVICE', 'No hay dispositivo activo. Abre Spotify (u otro dispositivo Connect) y dale a play.', res.status);
       if (err?.reason === 'PREMIUM_REQUIRED' || (res.status === 403 && /premium/i.test(err?.message ?? '')))
         throw new SpotifyError('PREMIUM', 'Esta acción requiere una cuenta Spotify Premium.', res.status);
-      if (res.status === 401 || res.status === 403)
+      // un 403 con otro mensaje (p. ej. «Restriction violated») es de Spotify, no de la sesión: se muestra tal cual
+      if (res.status === 401 || (res.status === 403 && (!err?.message || /scope|token|authori/i.test(err.message))))
         throw new SpotifyError('AUTH', 'Sin autorización. Ejecuta: spotify-cli auth login', res.status);
       throw new SpotifyError('OTHER', err?.message ?? `Error de Spotify (${res.status}).`, res.status);
     }

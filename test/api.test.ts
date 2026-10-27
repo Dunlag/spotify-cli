@@ -100,3 +100,10 @@ test('api: body JSON y query limit=10', async () => {
   await api()('/me/tracks', { query: { limit: 10, offset: 20 } });
   assert.match(seen[1]!.url, /limit=10&offset=20/);
 });
+
+test('403 con mensaje propio de Spotify se muestra tal cual; sin mensaje o de token es AUTH', async () => {
+  stubFetch(json(403, { error: { status: 403, message: 'Player command failed: Restriction violated' } }));
+  await assert.rejects(api()('/me/player/next', { method: 'POST' }), (e: SpotifyError) => e.kind === 'OTHER' && /Restriction/.test(e.message));
+  stubFetch(json(403, { error: { status: 403, message: 'Insufficient client scope' } }));
+  await assert.rejects(api()('/me/player/next', { method: 'POST' }), (e: SpotifyError) => e.kind === 'AUTH');
+});
