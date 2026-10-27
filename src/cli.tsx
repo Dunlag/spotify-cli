@@ -3,6 +3,7 @@ import { render } from 'ink';
 import { getAccessToken, login, logout } from './auth.js';
 import { App } from './ui/App.js';
 import { ConfigContext } from './ui/useConfig.js';
+import { coverKind, kittyClear } from './cover.js';
 import { configPath, initConfig, loadConfig } from './config.js';
 
 const [cmd, sub] = process.argv.slice(2);
@@ -24,6 +25,7 @@ async function main() {
     const { config, warnings } = loadConfig();
     for (const w of warnings) console.error(`Config (${configPath()}): ${w}`);
     await render(<ConfigContext.Provider value={config}><App /></ConfigContext.Provider>).waitUntilExit();
+    if (coverKind(config.cover) === 'image') kittyClear();
   }
 }
 

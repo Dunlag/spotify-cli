@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import jpeg from 'jpeg-js';
 import { parseConfig, matchKey, defaults, keyLabel } from '../src/config.ts';
-import { toBlocks, pickImage, coverDims } from '../src/cover.ts';
+import { toBlocks, pickImage, coverDims, coverKind, placeholderLines, kittyTransmit } from '../src/cover.ts';
 
 const k = (o: Record<string, boolean> = {}) =>
   ({ return: false, escape: false, tab: false, shift: false, backspace: false, delete: false, leftArrow: false, rightArrow: false, upArrow: false, downArrow: false, ...o });
@@ -68,4 +68,25 @@ test('cover: coverDims se adapta al terminal y pickImage elige por ancho mínimo
   assert.equal(pickImage(imgs), 'b');
   assert.equal(pickImage(imgs, 400), 'a');
   assert.equal(pickImage(undefined), undefined);
+});
+
+test('cover: modo auto elige imagen sólo en Ghostty/Kitty fuera de tmux', () => {
+  assert.equal(coverKind('auto', { TERM_PROGRAM: 'ghostty' }), 'image');
+  assert.equal(coverKind('auto', { TERM: 'xterm-ghostty' }), 'image');
+  assert.equal(coverKind('auto', { TERM_PROGRAM: 'ghostty', TMUX: '/tmp/x' }), 'blocks');
+  assert.equal(coverKind('auto', { TERM: 'xterm-256color' }), 'blocks');
+  assert.equal(coverKind('blocks', { TERM_PROGRAM: 'ghostty' }), 'blocks');
+  assert.equal(parseConfig('{"cover":"image"}').config.cover, 'image');
+  assert.equal(parseConfig('{"cover":"x"}').warnings.length, 1);
+  assert.equal(parseConfig('{}').config.cover, 'auto');
+});
+
+test('cover: placeholders Kitty — id en el color, filas x columnas, y transmisión en trozos con m=', () => {
+  const lines = placeholderLines(0x010203, 4, 3);
+  assert.equal(lines.length, 3);
+  assert.ok(lines[0]!.startsWith('\x1b[38;2;1;2;3m'));
+  assert.equal([...lines[1]!].filter((c) => c === '\u{10EEEE}').length, 4);
+  const tx = kittyTransmit(Buffer.alloc(320 * 320 * 4, 7), 320, 5, 8, 4);
+  assert.ok(tx.startsWith('\x1b_Ga=T,U=1,f=32,s=320,v=320,o=z,i=5,c=8,r=4,q=2,m='));
+  assert.ok(tx.endsWith('\x1b\\'));
 });

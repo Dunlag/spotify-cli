@@ -12,7 +12,7 @@ export function Row({ item, selected }: { item: Item; selected: boolean }) {
   return (
     <Box>
       <Text color={selected ? theme.accentBright : undefined} bold={selected} wrap="truncate-end">
-        {selected ? '▶ ' : '  '}{item.label}
+        <Text color={theme.accent}>{selected ? '▍' : ' '}</Text> {item.label}
         <Text dimColor>{item.sub ? `  ${item.sub}` : ''}</Text>
       </Text>
     </Box>

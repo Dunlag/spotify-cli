@@ -6,7 +6,7 @@ No reproduce audio por sí mismo: maneja la reproducción de un dispositivo Spot
 
 ## Qué tiene
 
-- **Reproduciendo**: pista, artista, álbum, barra de progreso, volumen y carátula dibujada con bloques ANSI truecolor.
+- **Reproduciendo**: pista, artista, álbum, barra de progreso, volumen y carátula como imagen real en Ghostty/Kitty (o dibujada con bloques ANSI truecolor en otros terminales).
 - **Playlists** y **Álbumes**: tus listas guardadas; se pueden abrir para ver sus pistas o reproducir enteras.
 - **Me gusta**: tus canciones guardadas.
 - **Cola**: lo que viene a continuación.
@@ -24,7 +24,7 @@ No reproduce audio por sí mismo: maneja la reproducción de un dispositivo Spot
   http://127.0.0.1:8888/callback
   ```
 
-- Un terminal con soporte truecolor si quieres ver la carátula.
+- Para la carátula como imagen: [Ghostty](https://ghostty.org) o Kitty (protocolo gráfico de Kitty). En cualquier otro terminal con truecolor se dibuja con bloques.
 
 ## Instalación
 
@@ -36,13 +36,7 @@ npm install
 
 Define el Client ID de tu app como variable de entorno. No es un secreto (el login usa PKCE, sin client secret), pero tampoco va en el repo:
 
-```powershell
-# PowerShell
-$env:SPOTIFY_CLIENT_ID = "tu-client-id"
-```
-
 ```sh
-# bash / zsh
 export SPOTIFY_CLIENT_ID="tu-client-id"
 ```
 
@@ -91,14 +85,14 @@ En las listas:
 
 `spotify-cli config` crea el archivo con los valores por defecto y muestra dónde está:
 
-- Windows: `%APPDATA%\spotify-cli\config.json`
 - Linux / macOS: `$XDG_CONFIG_HOME/spotify-cli/config.json` (o `~/.config/spotify-cli/config.json`)
+- Windows: `%APPDATA%\spotify-cli\config.json`
 
 ```json
 {
   "theme": "purple",
   "colors": { "accent": "#ff8800" },
-  "cover": "blocks",
+  "cover": "auto",
   "coverRows": 16,
   "keys": {
     "next": "j",
@@ -111,7 +105,7 @@ En las listas:
 |---|---|
 | `theme` | `green` (por defecto), `purple`, `blue`, `amber`, `mono` |
 | `colors` | Sobrescribe `accent`, `accentBright`, `warn` o `error` del tema con un nombre de color de chalk o un hex `#rrggbb` |
-| `cover` | `blocks` u `off` |
+| `cover` | `auto` (por defecto: imagen en Ghostty/Kitty, bloques en el resto), `image`, `blocks` u `off` |
 | `coverRows` | Alto máximo de la carátula en filas, entre 6 y 40 |
 | `keys` | Una tecla o lista de teclas por acción: un carácter, o `space`, `enter`, `esc`, `tab`, `shift+tab`, `backspace`, `left`, `right`, `up`, `down` |
 
@@ -135,7 +129,7 @@ Los permisos que se piden son `user-read-playback-state`, `user-modify-playback-
 
 **Reproducción.** La TUI consulta el estado del reproductor a la Web API de Spotify y lo interpola localmente para que la barra de progreso avance entre consultas. Las acciones se aplican primero en pantalla y luego se envían a la API.
 
-**Carátula.** Se descarga el JPEG del álbum, se reduce y se dibuja con caracteres de cuadrante (`▘▝▀▖▌…`): cada celda del terminal representa 2×2 píxeles con dos colores, eligiendo la partición que menos error produce. Si el terminal es demasiado pequeño, simplemente no se muestra.
+**Carátula.** Se descarga el JPEG del álbum. En Ghostty/Kitty se transmite una sola vez como imagen real con el protocolo gráfico de Kitty y se coloca con *placeholders Unicode* (`U+10EEEE`), de modo que Ink la trata como texto y la repinta sin problemas; al salir se borra. En el resto de terminales se reduce y se dibuja con caracteres de cuadrante (`▘▝▀▖▌…`): cada celda representa 2×2 píxeles con dos colores. Dentro de tmux/screen `auto` usa bloques. Si el terminal es demasiado pequeño, no se muestra.
 
 ### Estructura
 
@@ -146,7 +140,7 @@ src/
   api.ts         Cliente de la Web API de Spotify
   player.ts      Endpoints de reproducción
   library.ts     Playlists, álbumes, Me gusta, cola y dispositivos
-  cover.ts       Carátula en bloques ANSI
+  cover.ts       Carátula: imagen Kitty o bloques ANSI
   config.ts      Temas, atajos y carga del config.json
   ui/            Componentes Ink (App, NowPlaying, List, Queue, Devices)
 test/            Pruebas con node:test

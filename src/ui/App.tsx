@@ -76,7 +76,7 @@ export function App() {
       <Box>
         <Text bold color={theme.accent}>♫ </Text>
         {TABS.map((t, i) => (
-          <Text key={t} bold={i === tab} color={i === tab ? theme.accentBright : undefined} dimColor={i !== tab}>{i === tab ? `[${t}]` : ` ${t} `} </Text>
+          <Text key={t} bold={i === tab} inverse={i === tab} color={i === tab ? theme.accent : undefined} dimColor={i !== tab}>{` ${t} `}</Text>
         ))}
       </Box>
       {tab !== 0 && item && <Text dimColor wrap="truncate-end">{P.pb?.is_playing ? '▶' : '⏸'} {item.name} — {item.artists?.map((a) => a.name).join(', ')}</Text>}

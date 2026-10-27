@@ -23,9 +23,9 @@ export const DEFAULT_KEYS = {
 export type Action = keyof typeof DEFAULT_KEYS;
 export type KeySpec = string | readonly string[];
 
-export interface Config { theme: Theme; themeName: string; cover: 'blocks' | 'off'; coverRows: number; keys: Record<Action, KeySpec> }
+export interface Config { theme: Theme; themeName: string; cover: 'auto' | 'image' | 'blocks' | 'off'; coverRows: number; keys: Record<Action, KeySpec> }
 
-export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'blocks', coverRows: 16, keys: { ...DEFAULT_KEYS } });
+export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'auto', coverRows: 16, keys: { ...DEFAULT_KEYS } });
 
 export function configPath() {
   if (process.env.SPOTIFY_CLI_CONFIG) return process.env.SPOTIFY_CLI_CONFIG;
@@ -57,8 +57,8 @@ export function parseConfig(text: string): { config: Config; warnings: string[] 
     }
   }
   if (raw.cover !== undefined) {
-    if (raw.cover === 'blocks' || raw.cover === 'off') config.cover = raw.cover;
-    else warnings.push('cover debe ser «blocks» u «off».');
+    if (['auto', 'image', 'blocks', 'off'].includes(raw.cover)) config.cover = raw.cover;
+    else warnings.push('cover debe ser «auto», «image», «blocks» u «off».');
   }
   if (raw.coverRows !== undefined) {
     if (Number.isInteger(raw.coverRows) && raw.coverRows >= 6 && raw.coverRows <= 40) config.coverRows = raw.coverRows;
@@ -82,7 +82,7 @@ export function initConfig() {
   const p = configPath();
   if (!existsSync(p)) {
     mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, JSON.stringify({ theme: 'green', cover: 'blocks', coverRows: 16, keys: DEFAULT_KEYS }, null, 2) + '\n');
+    writeFileSync(p, JSON.stringify({ theme: 'green', cover: 'auto', coverRows: 16, keys: DEFAULT_KEYS }, null, 2) + '\n');
   }
   return p;
 }

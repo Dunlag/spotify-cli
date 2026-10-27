@@ -26,13 +26,13 @@ export function Devices({ onClose, onDone }: { onClose: () => void; onDone: (msg
   });
 
   return (
-    <Box flexDirection="column" borderStyle="round" paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={theme.accent} paddingX={1}>
       <Text bold>Dispositivos</Text>
       {!devices && !error && <Text dimColor>Buscando…</Text>}
       {devices?.length === 0 && <Text color={theme.warn}>No hay dispositivos. Abre Spotify en algún aparato.</Text>}
       {devices?.map((d, n) => (
         <Text key={d.id} color={n === cursor ? theme.accentBright : undefined} bold={n === cursor}>
-          {n === cursor ? '▶ ' : '  '}{d.name} <Text dimColor>({d.type}){d.is_active ? ' · activo' : ''}</Text>
+          <Text color={theme.accent}>{n === cursor ? "▍" : " "}</Text> {d.name} <Text dimColor>({d.type}){d.is_active ? ' · activo' : ''}</Text>
         </Text>
       ))}
       {error && <Text color={theme.error}>{error}</Text>}
