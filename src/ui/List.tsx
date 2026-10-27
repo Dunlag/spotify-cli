@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Text, useInput } from 'ink';
+import { Box, Text, useInput, useWindowSize } from 'ink';
 import type { Item, Loader } from '../library.js';
 import { useConfig } from './useConfig.js';
 
-const ROWS = 10;
+const CHROME = 12; // pestañas, avisos, pie de la lista y ayuda
 
 export const matches = (i: Item, q: string) => `${i.label} ${i.sub}`.toLowerCase().includes(q.toLowerCase());
 
@@ -32,6 +32,7 @@ interface Props {
 // Lista paginada (limit<=10) con carga perezosa al acercarse al final y filtro con "/".
 export function List({ load, active, blocked, onEditing, onEnter, onAdd, onPlayAll }: Props) {
   const { theme, is } = useConfig();
+  const ROWS = Math.max(5, useWindowSize().rows - CHROME); // llena la pantalla
   const [items, setItems] = useState<Item[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [cursor, setCursor] = useState(0);

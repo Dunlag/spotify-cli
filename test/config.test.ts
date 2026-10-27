@@ -60,8 +60,8 @@ test('cover: cuadrantes — rows x cols celdas, color correcto y glifo parcial e
 
 test('cover: coverDims se adapta al terminal y pickImage elige por ancho mínimo', () => {
   assert.deepEqual(coverDims(40, 120, 16), { rows: 16, cols: 32 });
-  assert.deepEqual(coverDims(21, 100, 16), { rows: 12, cols: 24 }); // terminal de 21 filas
-  assert.equal(coverDims(12, 100, 16), null); // no cabe
+  assert.deepEqual(coverDims(21, 100, 16), { rows: 9, cols: 18 }); // terminal de 21 filas
+  assert.equal(coverDims(17, 100, 16), null); // no cabe
   assert.deepEqual(coverDims(40, 60, 16), { rows: 10, cols: 20 }); // se reduce por el ancho
   assert.equal(coverDims(40, 50, 16), null); // demasiado estrecho
   const imgs = [{ url: 'a', width: 640 }, { url: 'b', width: 300 }, { url: 'c', width: 64 }];

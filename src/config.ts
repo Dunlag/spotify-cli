@@ -25,7 +25,7 @@ export type KeySpec = string | readonly string[];
 
 export interface Config { theme: Theme; themeName: string; cover: 'auto' | 'image' | 'blocks' | 'off'; coverRows: number; keys: Record<Action, KeySpec> }
 
-export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'auto', coverRows: 16, keys: { ...DEFAULT_KEYS } });
+export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'auto', coverRows: 40, keys: { ...DEFAULT_KEYS } });
 
 export function configPath() {
   if (process.env.SPOTIFY_CLI_CONFIG) return process.env.SPOTIFY_CLI_CONFIG;
@@ -82,7 +82,7 @@ export function initConfig() {
   const p = configPath();
   if (!existsSync(p)) {
     mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, JSON.stringify({ theme: 'green', cover: 'auto', coverRows: 16, keys: DEFAULT_KEYS }, null, 2) + '\n');
+    writeFileSync(p, JSON.stringify({ theme: 'green', cover: 'auto', coverRows: 40, keys: DEFAULT_KEYS }, null, 2) + '\n');
   }
   return p;
 }

@@ -93,7 +93,7 @@ En las listas:
   "theme": "purple",
   "colors": { "accent": "#ff8800" },
   "cover": "auto",
-  "coverRows": 16,
+  "coverRows": 40,
   "keys": {
     "next": "j",
     "volUp": ["+", "="]

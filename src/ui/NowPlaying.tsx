@@ -28,18 +28,17 @@ export function NowPlaying({ pb, at, now, loaded, width, columns, rows }: { pb: 
   const { theme, cover: coverMode, coverRows } = useConfig();
   const kind = coverKind(coverMode);
   const dims = kind !== 'off' ? coverDims(rows, columns, coverRows) : null;
-  const cover = useCover(pickImage(pb?.item?.album?.images, kind === 'image' ? 300 : dims ? dims.cols * 4 : 150), dims, kind === 'image' ? 'image' : 'blocks');
+  const cover = useCover(pickImage(pb?.item?.album?.images, kind === 'image' ? 600 : dims ? dims.cols * 4 : 150), dims, kind === 'image' ? 'image' : 'blocks');
   if (!pb) return loaded ? <Text color={theme.warn}>No hay dispositivo activo. Abre Spotify y dale a play (o pulsa d).</Text> : <Text dimColor>Conectando…</Text>;
   const item = pb.item;
   const dur = item?.duration_ms ?? 0;
   const pos = progressAt(pb, at, now);
   const [t0, t1] = [fmt(pos), fmt(dur)];
-  const cardW = Math.min(width, (dims?.cols ?? 0) + 34); // se ajusta a la carátula en vez de ocupar todo el ancho
-  const barW = Math.max(10, cardW - 4 - t0.length - t1.length - 6); // borde + padding + «▶ », espacios
+  const barW = Math.max(10, width - 4 - t0.length - t1.length - 6); // borde + padding + «▶ », espacios
   const knob = dur ? Math.min(barW - 1, Math.round((pos / dur) * (barW - 1))) : 0;
   const on = (v: boolean) => (v ? theme.accentBright : undefined);
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={theme.accent} paddingX={1} width={cardW}>
+    <Box flexDirection="column" borderStyle="round" borderColor={theme.accent} paddingX={1} width={width}>
       <Box>
         {cover && <Box marginRight={2}><Cover lines={cover} /></Box>}
         <Box flexDirection="column">

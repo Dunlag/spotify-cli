@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Box, Text, useApp, useInput, useStdout } from 'ink';
+import { Box, Text, useApp, useInput, useWindowSize } from 'ink';
 import * as sp from '../player.js';
 import * as lib from '../library.js';
 import type { Item } from '../library.js';
@@ -16,7 +16,7 @@ const REPEAT_NEXT = { off: 'context', context: 'track', track: 'off' } as const;
 
 export function App() {
   const { exit } = useApp();
-  const { stdout } = useStdout();
+  const { columns, rows } = useWindowSize(); // se repinta al redimensionar
   const { theme, keys, is } = useConfig();
   const P = usePlayback();
   const [tab, setTab] = useState(0);
@@ -69,15 +69,14 @@ export function App() {
 
   const drillLoader = drill ? lib.loadTracksOf(drill.item) : null;
 
-  const columns = stdout.columns ?? 80;
-  const width = Math.max(20, Math.min(columns - 4, 80));
+  const width = Math.max(20, columns - 2);
   const item = P.pb?.item;
   const err = notice?.bad ? notice.text : P.error;
   const lists = [lib.loadPlaylists, lib.loadAlbums, lib.loadLiked];
   const show = (i: number) => (tab === i && !devices && !(inDrill && i >= 1 && i <= 3) ? 'flex' : 'none');
 
   return (
-    <Box flexDirection="column" paddingX={1}>
+    <Box flexDirection="column" paddingX={1} width={columns} height={rows}>
       <Box>
         <Text bold color={theme.accent}>♫ </Text>
         {TABS.map((t, i) => (
@@ -85,8 +84,8 @@ export function App() {
         ))}
       </Box>
       {tab !== 0 && item && <Text dimColor wrap="truncate-end">{P.pb?.is_playing ? '▶' : '⏸'} {item.name} — {item.artists?.map((a) => a.name).join(', ')}</Text>}
-      <Box flexDirection="column" marginTop={1}>
-        <Box display={show(0)}><NowPlaying pb={P.pb} at={P.at} now={P.now} loaded={P.loaded} width={width} columns={columns} rows={stdout.rows ?? 24} /></Box>
+      <Box flexDirection="column" marginTop={1} flexGrow={1}>
+        <Box display={show(0)}><NowPlaying pb={P.pb} at={P.at} now={P.now} loaded={P.loaded} width={width} columns={columns} rows={rows} /></Box>
         {lists.map((load, i) => (
           <Box key={i} display={show(i + 1)}>
             <List load={load} active={tab === i + 1 && !inDrill} blocked={devices} onEditing={setEditing} onAdd={i === 2 ? onAdd : undefined}
