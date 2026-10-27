@@ -40,6 +40,16 @@ export const loadTracksOf = (ctx: Item): Loader => async (offset) => {
   }
 };
 
+const artist = (a: any): Item | null => (a?.uri ? { id: a.id ?? a.uri, label: a.name, sub: '', uri: a.uri, kind: 'context' } : null);
+// La API pagina con cursores (sin offset ni total): sólo se muestran las últimas LIMIT.
+export const loadRecent: Loader = async (o) => {
+  if (o > 0) return { items: [], total: o, count: 0 };
+  const raw = (await api<{ items: any[] }>('/me/player/recently-played', { query: { limit: LIMIT } }))?.items ?? [];
+  return { items: raw.map((x) => track(x?.track)).filter((i): i is Item => !!i), total: raw.length, count: raw.length };
+};
+export const loadTopTracks: Loader = (o) => paged('/me/top/tracks', o, track);
+export const loadTopArtists: Loader = (o) => paged('/me/top/artists', o, artist);
+
 export async function getQueue(): Promise<Item[]> {
   const r = await api<{ queue?: any[] }>('/me/player/queue');
   return (r?.queue ?? []).map(track).filter((i): i is Item => !!i);

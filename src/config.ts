@@ -23,9 +23,9 @@ export const DEFAULT_KEYS = {
 export type Action = keyof typeof DEFAULT_KEYS;
 export type KeySpec = string | readonly string[];
 
-export interface Config { theme: Theme; themeName: string; cover: 'auto' | 'image' | 'blocks' | 'off'; coverRows: number; keys: Record<Action, KeySpec> }
+export interface Config { theme: Theme; themeName: string; cover: 'auto' | 'image' | 'blocks' | 'off'; coverRows: number; panels: { lyrics: boolean; queue: boolean; info: boolean }; keys: Record<Action, KeySpec> }
 
-export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'auto', coverRows: 40, keys: { ...DEFAULT_KEYS } });
+export const defaults = (): Config => ({ theme: { ...THEMES.green! }, themeName: 'green', cover: 'auto', coverRows: 40, panels: { lyrics: true, queue: true, info: true }, keys: { ...DEFAULT_KEYS } });
 
 export function configPath() {
   if (process.env.SPOTIFY_CLI_CONFIG) return process.env.SPOTIFY_CLI_CONFIG;
@@ -64,6 +64,10 @@ export function parseConfig(text: string): { config: Config; warnings: string[] 
     if (Number.isInteger(raw.coverRows) && raw.coverRows >= 6 && raw.coverRows <= 40) config.coverRows = raw.coverRows;
     else warnings.push('coverRows debe ser un entero entre 6 y 40 (alto máximo de la carátula en filas).');
   }
+  for (const [k, v] of Object.entries(raw.panels ?? {})) {
+    if (k in config.panels && typeof v === 'boolean') (config.panels as any)[k] = v;
+    else warnings.push(`panels.${k} ignorado (lyrics, queue o info con true/false).`);
+  }
   for (const [action, spec] of Object.entries(raw.keys ?? {})) {
     const list = Array.isArray(spec) ? spec : [spec];
     if (!(action in DEFAULT_KEYS)) warnings.push(`keys.${action}: acción desconocida.`);
@@ -82,7 +86,7 @@ export function initConfig() {
   const p = configPath();
   if (!existsSync(p)) {
     mkdirSync(dirname(p), { recursive: true });
-    writeFileSync(p, JSON.stringify({ theme: 'green', cover: 'auto', coverRows: 40, keys: DEFAULT_KEYS }, null, 2) + '\n');
+    writeFileSync(p, JSON.stringify({ theme: 'green', cover: 'auto', coverRows: 40, panels: { lyrics: true, queue: true, info: true }, keys: DEFAULT_KEYS }, null, 2) + '\n');
   }
   return p;
 }

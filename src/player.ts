@@ -7,7 +7,7 @@ export interface Playback {
   shuffle_state: boolean;
   repeat_state: Repeat;
   device: { id: string | null; name: string; volume_percent: number | null; supports_volume?: boolean };
-  item: { name: string; duration_ms: number; artists?: { name: string }[]; album?: { name: string; images?: { url: string; width: number | null }[] }; show?: { name: string } } | null;
+  item: { id?: string; name: string; duration_ms: number; track_number?: number; explicit?: boolean; artists?: { name: string }[]; album?: { name: string; release_date?: string; total_tracks?: number; images?: { url: string; width: number | null }[] }; show?: { name: string } } | null;
 }
 
 export const getPlayback = () => api<Playback>('/me/player');

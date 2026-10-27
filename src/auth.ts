@@ -11,6 +11,8 @@ export const SCOPES = [
   'user-read-currently-playing',
   'playlist-read-private',
   'user-library-read',
+  'user-read-recently-played',
+  'user-top-read',
 ];
 
 // SPOTIFY_CLI_KEYRING_SERVICE permite que pruebas automáticas usen otra entrada y no pisen la sesión real.

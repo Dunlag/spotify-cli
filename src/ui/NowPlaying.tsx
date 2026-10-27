@@ -4,6 +4,10 @@ import type { Playback, Repeat } from '../player.js';
 import { fmt, progressAt } from './usePlayback.js';
 import { coverDims, coverKind, loadCover, pickImage } from '../cover.js';
 import { useConfig } from './useConfig.js';
+import { InfoPanel, LyricsPanel, QueuePanel } from './Panels.js';
+
+const WIDE = 110; // columnas a partir de las que se usan dos columnas
+const CHROME = 7; // pestañas, márgenes y ayuda alrededor de la pestaña
 
 const REPEAT_LABEL: Record<Repeat, string> = { off: 'off', context: 'lista', track: 'canción' };
 
@@ -24,10 +28,13 @@ function useCover(url: string | undefined, dims: { cols: number; rows: number } 
   return key && state.key === key ? state.lines : null; // nunca muestra la carátula de la canción anterior
 }
 
-export function NowPlaying({ pb, at, now, loaded, width, columns, rows }: { pb: Playback | null; at: number; now: number; loaded: boolean; width: number; columns: number; rows: number }) {
-  const { theme, cover: coverMode, coverRows } = useConfig();
+export function NowPlaying({ pb, at, now, loaded, active, width: fullW, columns, rows }: { pb: Playback | null; at: number; now: number; loaded: boolean; active: boolean; width: number; columns: number; rows: number }) {
+  const { theme, cover: coverMode, coverRows, panels } = useConfig();
+  const wide = columns >= WIDE;
+  const width = wide ? Math.floor(fullW * 0.55) : fullW; // ancho de la tarjeta
+  const rightW = fullW - width - 1;
   const kind = coverKind(coverMode);
-  const dims = kind !== 'off' ? coverDims(rows, columns, coverRows) : null;
+  const dims = kind !== 'off' ? coverDims(rows, wide ? width + 10 : columns, coverRows) : null;
   const cover = useCover(pickImage(pb?.item?.album?.images, kind === 'image' ? 600 : dims ? dims.cols * 4 : 150), dims, kind === 'image' ? 'image' : 'blocks');
   if (!pb) return loaded ? <Text color={theme.warn}>No hay dispositivo activo. Abre Spotify y dale a play (o pulsa d).</Text> : <Text dimColor>Conectando…</Text>;
   const item = pb.item;
@@ -37,7 +44,7 @@ export function NowPlaying({ pb, at, now, loaded, width, columns, rows }: { pb: 
   const barW = Math.max(10, width - 4 - t0.length - t1.length - 6); // borde + padding + «▶ », espacios
   const knob = dur ? Math.min(barW - 1, Math.round((pos / dur) * (barW - 1))) : 0;
   const on = (v: boolean) => (v ? theme.accentBright : undefined);
-  return (
+  const card = (
     <Box flexDirection="column" borderStyle="round" borderColor={theme.accent} paddingX={1} width={width}>
       <Box>
         {cover && <Box marginRight={2}><Cover lines={cover} /></Box>}
@@ -57,6 +64,29 @@ export function NowPlaying({ pb, at, now, loaded, width, columns, rows }: { pb: 
       <Text dimColor wrap="truncate-end">
         ♪ <Text color={theme.accent}>{pb.device.volume_percent ?? '—'}%</Text>  ·  <Text color={on(pb.shuffle_state)}>⇄ {pb.shuffle_state ? 'on' : 'off'}</Text>  ·  <Text color={on(pb.repeat_state !== 'off')}>↻ {REPEAT_LABEL[pb.repeat_state]}</Text>  ·  {pb.device.name}
       </Text>
+    </Box>
+  );
+  const h = rows - CHROME; // alto disponible para la pestaña
+  const cardH = (dims?.rows ?? 3) + 5;
+  const queueH = Math.min(9, Math.max(0, h - 6));
+  if (!item) return card;
+  if (!wide) { // una columna: tarjeta y, si sobra alto, la cola
+    const spare = h - cardH;
+    return <Box flexDirection="column">{card}{panels.queue && spare >= 6 && <QueuePanel trackId={item.id} active={active} width={width} height={Math.min(9, spare)} />}</Box>;
+  }
+  const lyricsH = h - (panels.queue ? queueH : 0);
+  return (
+    <Box height={h}>
+      <Box flexDirection="column" width={width}>
+        {card}
+        {panels.info && h - cardH >= 5 && <InfoPanel item={item} width={width} height={Math.min(5, h - cardH)} />}
+      </Box>
+      {(panels.lyrics || panels.queue) && (
+        <Box flexDirection="column" marginLeft={1} width={rightW}>
+          {panels.lyrics && lyricsH >= 6 && <LyricsPanel item={item} pb={pb} at={at} now={now} active={active} width={rightW} height={lyricsH} />}
+          {panels.queue && queueH >= 5 && <QueuePanel trackId={item.id} active={active} width={rightW} height={queueH} />}
+        </Box>
+      )}
     </Box>
   );
 }

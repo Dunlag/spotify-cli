@@ -7,6 +7,8 @@ No reproduce audio por sí mismo: maneja la reproducción de un dispositivo Spot
 ## Qué tiene
 
 - **Reproduciendo**: pista, artista, álbum, barra de progreso, volumen y carátula como imagen real en Ghostty/Kitty (o dibujada con bloques ANSI truecolor en otros terminales).
+- En pantalla ancha, junto a la tarjeta: **letra sincronizada**, **A continuación** (cola) e **Info** del álbum.
+- **Historial**: recientes, pistas más escuchadas y artistas top (teclas `1`/`2`/`3`).
 - **Playlists** y **Álbumes**: tus listas guardadas; se pueden abrir para ver sus pistas o reproducir enteras.
 - **Me gusta**: tus canciones guardadas.
 - **Cola**: lo que viene a continuación.
@@ -106,6 +108,7 @@ En las listas:
 | `theme` | `green` (por defecto), `purple`, `blue`, `amber`, `mono` |
 | `colors` | Sobrescribe `accent`, `accentBright`, `warn` o `error` del tema con un nombre de color de chalk o un hex `#rrggbb` |
 | `cover` | `auto` (por defecto: imagen en Ghostty/Kitty, bloques en el resto), `image`, `blocks` u `off` |
+| `panels` | `{ "lyrics": true, "queue": true, "info": true }`: paneles de la pestaña «Reproduciendo» en pantalla ancha (≥110 columnas) |
 | `coverRows` | Alto máximo de la carátula en filas, entre 6 y 40 |
 | `keys` | Una tecla o lista de teclas por acción: un carácter, o `space`, `enter`, `esc`, `tab`, `shift+tab`, `backspace`, `left`, `right`, `up`, `down` |
 
@@ -125,7 +128,9 @@ Un config inválido no rompe nada: se avisa por stderr de lo que se ignora y se 
 
 **Autenticación.** `auth login` usa el flujo Authorization Code con PKCE: levanta un servidor HTTP temporal en `127.0.0.1:8888`, abre el navegador en la página de autorización de Spotify y espera el callback (2 minutos como máximo). El refresh token se guarda en el almacén de credenciales del sistema operativo (Credential Manager en Windows, Keychain en macOS, Secret Service en Linux) mediante `@napi-rs/keyring`; nunca se escribe en disco en claro. El access token vive sólo en memoria y se renueva solo.
 
-Los permisos que se piden son `user-read-playback-state`, `user-modify-playback-state`, `user-read-currently-playing`, `playlist-read-private` y `user-library-read`.
+Los permisos que se piden son `user-read-playback-state`, `user-modify-playback-state`, `user-read-currently-playing`, `playlist-read-private`, `user-library-read`, `user-read-recently-played` y `user-top-read`. Si ya tenías sesión de antes, repite `auth login` para el Historial.
+
+**Letra.** Se pide a [lrclib.net](https://lrclib.net) (gratis, sin clave) enviándole título, artista, álbum y duración de la pista que suena. Para desactivarlo: `"panels": { "lyrics": false }`.
 
 **Reproducción.** La TUI consulta el estado del reproductor a la Web API de Spotify y lo interpola localmente para que la barra de progreso avance entre consultas. Las acciones se aplican primero en pantalla y luego se envían a la API.
 

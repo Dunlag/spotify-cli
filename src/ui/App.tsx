@@ -11,7 +11,8 @@ import { Devices } from './Devices.js';
 import { progressAt, usePlayback } from './usePlayback.js';
 import { useConfig } from './useConfig.js';
 
-const TABS = ['Reproduciendo', 'Playlists', 'Álbumes', 'Me gusta', 'Cola'];
+const TABS = ['Reproduciendo', 'Playlists', 'Álbumes', 'Me gusta', 'Cola', 'Historial'];
+const HIST = [['Recientes', lib.loadRecent], ['Más escuchadas', lib.loadTopTracks], ['Artistas top', lib.loadTopArtists]] as const;
 const REPEAT_NEXT = { off: 'context', context: 'track', track: 'off' } as const;
 
 export function App() {
@@ -21,6 +22,7 @@ export function App() {
   const P = usePlayback();
   const [tab, setTab] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [hist, setHist] = useState(0);
   const [devices, setDevices] = useState(false);
   const [drill, setDrill] = useState<{ item: Item; tab: number } | null>(null); // playlist/álbum abierto
   const inDrill = drill?.tab === tab;
@@ -46,6 +48,7 @@ export function App() {
     if (is('prevTab', input, key)) return setTab((t) => (t + TABS.length - 1) % TABS.length);
     if (is('devices', input, key)) return setDevices(true);
     if (inDrill && is('back', input, key)) return setDrill(null);
+    if (tab === 5 && /^[1-3]$/.test(input)) return setHist(Number(input) - 1);
     const { pb, at, act } = P;
     if (!pb) return;
     const pos = progressAt(pb, at, Date.now());
@@ -64,6 +67,7 @@ export function App() {
   const L = (a: keyof typeof keys) => keyLabel(keys[a]);
   const hint = `${L('playPause')} play/pausa · ${L('next')}/${L('prev')} pista · ${L('seekBack')}/${L('seekFwd')} ±5s · ${L('volUp')}/${L('volDown')} vol · ${L('shuffle')} shuffle · ${L('repeat')} repeat\n${L('nextTab')} pestaña · ${L('devices')} dispositivo · ${L('quit')} salir`;
   const listHint = inDrill ? `↑/↓ mover · enter reproducir desde aquí · ${L('filter')} filtrar · ${L('addQueue')} cola · ${L('back')} volver`
+    : tab === 5 ? `1/2/3 recientes · más escuchadas · artistas top · ↑/↓ mover · enter reproducir · ${L('filter')} filtrar${hist < 2 ? ` · ${L('addQueue')} cola` : ''}`
     : tab === 3 ? `↑/↓ mover · enter reproducir · ${L('filter')} filtrar · ${L('addQueue')} cola`
     : `↑/↓ mover · enter abrir · ${L('playAll')} reproducir todo · ${L('filter')} filtrar`;
 
@@ -85,7 +89,7 @@ export function App() {
       </Box>
       {tab !== 0 && item && <Text dimColor wrap="truncate-end">{P.pb?.is_playing ? '▶' : '⏸'} {item.name} — {item.artists?.map((a) => a.name).join(', ')}</Text>}
       <Box flexDirection="column" marginTop={1} flexGrow={1}>
-        <Box display={show(0)}><NowPlaying pb={P.pb} at={P.at} now={P.now} loaded={P.loaded} width={width} columns={columns} rows={rows} /></Box>
+        <Box display={show(0)}><NowPlaying pb={P.pb} at={P.at} now={P.now} loaded={P.loaded} active={tab === 0} width={width} columns={columns} rows={rows} /></Box>
         {lists.map((load, i) => (
           <Box key={i} display={show(i + 1)}>
             <List load={load} active={tab === i + 1 && !inDrill} blocked={devices} onEditing={setEditing} onAdd={i === 2 ? onAdd : undefined}
@@ -100,13 +104,18 @@ export function App() {
           </Box>
         )}
         <Box display={show(4)}><Queue active={tab === 4 && !devices} /></Box>
+        <Box display={show(5)} flexDirection="column">
+          <Text bold color={theme.accent}>{HIST.map(([n], i) => `${i + 1} ${n}`).join('   ')}  <Text dimColor>({HIST[hist]![0]})</Text></Text>
+          <List key={hist} load={HIST[hist]![1]} active={tab === 5 && !devices} blocked={devices} onEditing={setEditing}
+            onAdd={hist < 2 ? onAdd : undefined} onEnter={hist < 2 ? playLiked : (it) => playAll(it)} />
+        </Box>
         {devices && <Devices onClose={() => setDevices(false)} onDone={(text, bad) => { setNotice({ text, bad }); setTimeout(P.refresh, 800); }} />}
       </Box>
       {notice && !notice.bad && <Text color={theme.accent}>{notice.text}</Text>}
       {err && <Text color={theme.error}>{err}</Text>}
       <Box marginTop={1}>
         <Text dimColor>
-          {tab >= 1 && tab <= 3 ? `${listHint}\n` : ''}
+          {tab >= 1 && tab <= 3 || tab === 5 ? `${listHint}\n` : ''}
           {hint}
         </Text>
       </Box>
