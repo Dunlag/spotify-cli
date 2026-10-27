@@ -34,7 +34,7 @@ export function NowPlaying({ pb, at, now, loaded, width, columns, rows }: { pb: 
   const dur = item?.duration_ms ?? 0;
   const pos = progressAt(pb, at, now);
   const [t0, t1] = [fmt(pos), fmt(dur)];
-  const cardW = Math.min(width, (dims?.cols ?? 0) + 46); // se ajusta a la carátula en vez de ocupar todo el ancho
+  const cardW = Math.min(width, (dims?.cols ?? 0) + 34); // se ajusta a la carátula en vez de ocupar todo el ancho
   const barW = Math.max(10, cardW - 4 - t0.length - t1.length - 6); // borde + padding + «▶ », espacios
   const knob = dur ? Math.min(barW - 1, Math.round((pos / dur) * (barW - 1))) : 0;
   const on = (v: boolean) => (v ? theme.accentBright : undefined);
@@ -43,9 +43,9 @@ export function NowPlaying({ pb, at, now, loaded, width, columns, rows }: { pb: 
       <Box>
         {cover && <Box marginRight={2}><Cover lines={cover} /></Box>}
         <Box flexDirection="column">
-          <Text bold color={theme.accentBright}>{item?.name ?? '—'}</Text>
-          <Text>{item?.artists?.map((a) => a.name).join(', ') ?? item?.show?.name ?? ''}</Text>
-          <Text dimColor>{item?.album?.name ?? ''}</Text>
+          <Text bold color={theme.accentBright} wrap="truncate-end">{item?.name ?? '—'}</Text>
+          <Text wrap="truncate-end">{item?.artists?.map((a) => a.name).join(', ') ?? item?.show?.name ?? ''}</Text>
+          <Text dimColor wrap="truncate-end">{item?.album?.name ?? ''}</Text>
         </Box>
       </Box>
       <Box marginTop={1}>
