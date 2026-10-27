@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Text, useApp, useInput, useStdout } from 'ink';
 import * as sp from '../player.js';
 import * as lib from '../library.js';
@@ -25,6 +25,11 @@ export function App() {
   const [drill, setDrill] = useState<{ item: Item; tab: number } | null>(null); // playlist/álbum abierto
   const inDrill = drill?.tab === tab;
   const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 4000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   // goNow: tras reproducir con éxito, salta a la pestaña «Reproduciendo»
   const run = async (call: () => Promise<unknown>, ok: string, goNow = false) => {
@@ -57,7 +62,7 @@ export function App() {
   }, { isActive: !editing && !devices });
 
   const L = (a: keyof typeof keys) => keyLabel(keys[a]);
-  const hint = `${L('playPause')} play/pausa · ${L('next')}/${L('prev')} pista · ${L('seekBack')}/${L('seekFwd')} ±5s · ${L('volUp')}/${L('volDown')} vol · ${L('shuffle')} shuffle · ${L('repeat')} repeat · ${L('nextTab')} pestaña · ${L('devices')} dispositivo · ${L('quit')} salir`;
+  const hint = `${L('playPause')} play/pausa · ${L('next')}/${L('prev')} pista · ${L('seekBack')}/${L('seekFwd')} ±5s · ${L('volUp')}/${L('volDown')} vol · ${L('shuffle')} shuffle · ${L('repeat')} repeat\n${L('nextTab')} pestaña · ${L('devices')} dispositivo · ${L('quit')} salir`;
   const listHint = inDrill ? `↑/↓ mover · enter reproducir desde aquí · ${L('filter')} filtrar · ${L('addQueue')} cola · ${L('back')} volver`
     : tab === 3 ? `↑/↓ mover · enter reproducir · ${L('filter')} filtrar · ${L('addQueue')} cola`
     : `↑/↓ mover · enter abrir · ${L('playAll')} reproducir todo · ${L('filter')} filtrar`;
