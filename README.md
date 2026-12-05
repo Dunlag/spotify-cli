@@ -1,5 +1,13 @@
 # spotify-cli
 
+**English** · [Español](#español)
+
+Spotify remote control for the terminal: a TUI built with [Ink](https://github.com/vadimdemedes/ink) (React) that shows what's playing, cover art included (a real image in Ghostty/Kitty, ANSI truecolor blocks elsewhere), and lets you browse your library, manage the queue and switch devices without leaving the console. It doesn't play audio itself: it drives a Spotify Connect device you already have open. Sign-in uses OAuth PKCE with your own Client ID (`SPOTIFY_CLIENT_ID`), and the refresh token lives in the system keyring.
+
+License: MIT.
+
+## Español
+
 Control remoto de Spotify para el terminal. Una TUI hecha con [Ink](https://github.com/vadimdemedes/ink) (React) que muestra lo que está sonando, con carátula incluida, y permite navegar tu biblioteca, gestionar la cola y cambiar de dispositivo sin salir de la consola.
 
 No reproduce audio por sí mismo: maneja la reproducción de un dispositivo Spotify Connect que ya tengas abierto (la app de escritorio, el móvil, un altavoz…).
